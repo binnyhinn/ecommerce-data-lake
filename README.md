@@ -6,27 +6,28 @@ A small data lake pipeline built on the Olist Brazilian e-commerce dataset (~100
 
 > Built and run locally with DuckDB. The layout and SQL are designed to map directly onto AWS (S3, Glue, Athena). See "AWS mapping" below. I have not run this on AWS yet.
 
-## Architecture
+## Architecture (what I built)
 
-```
-olist.sqlite
-    |  scripts/export_raw.py
-    v
-raw/        CSV files, one folder per table
-    |  scripts/clean_data.py
-    v
-cleaned/    Parquet: deduplicated, trimmed text, empty strings -> NULL, typed timestamps
-    |  scripts/build_curated.py
-    v
-curated/    fact_orders: one row per order, partitioned by order_year / order_month
-    |  scripts/run_queries.py
-    v
-queries/    SQL files + result CSVs
+```mermaid
+flowchart LR
+    A["olist.sqlite"] -->|export_raw.py| B["raw/<br/>CSV files"]
+    B -->|clean_data.py| C["cleaned/<br/>Parquet"]
+    C -->|build_curated.py| D["curated/fact_orders<br/>partitioned by year, month"]
+    D -->|run_queries.py| E["queries/<br/>SQL + result CSVs"]
 ```
 
-Target AWS architecture (planned):
+## Target AWS architecture (planned)
 
-![AWS architecture](docs/aws-target-architecture.png)
+```mermaid
+flowchart LR
+    A["Raw CSV data"] --> B["S3 bucket<br/>raw/"]
+    B --> C["AWS Glue ETL job<br/>PySpark: clean, partition"]
+    C --> D["S3 bucket<br/>curated/ Parquet"]
+    C --> E["Glue Data Catalog"]
+    D --> F["Amazon Athena<br/>SQL queries"]
+    E --> F
+    F --> G["Query results"]
+```
 
 ## AWS mapping
 
@@ -54,32 +55,60 @@ Target AWS architecture (planned):
 
 Rows: 99,441 orders.
 
-**Findings from the queries**
-- Late deliveries vary a lot by state: Alagoas (AL) has the highest late rate at about 24%, Maranhão (MA) about 20%, while São Paulo (SP) is about 6%.
-- Credit card is the main payment type for about 75% of orders, boleto about 20%.
-
-Full results are in `queries/results/`.
-
-## Screenshots
-
-**Cleaning: CSV vs Parquet size**
+**Cleaning output**
 
 ![Cleaning output](docs/clean-output.png)
 
-**Curated layer: partitioned by year and month**
+## Curated layer: partition layout
 
-![Curated partitions](docs/curated-partitions.png)
+```
+curated/fact_orders/
+├── order_year=2016/
+│   ├── order_month=9/data_0.parquet
+│   └── ...
+├── order_year=2017/
+│   ├── order_month=1/data_0.parquet
+│   ├── order_month=2/data_0.parquet
+│   └── ...
+└── order_year=2018/
+    ├── order_month=1/data_0.parquet
+    └── ...
+```
 
-**SQL query results**
+## Query results
 
-![Query results](docs/query-results.png)
+SQL files are in `queries/`, result CSVs in `queries/results/`.
+
+**Late deliveries by state (highest late rate, states with 100+ orders)**
+
+| State | Delivered orders | Late % | Avg delivery days |
+|---|---|---|---|
+| AL | 397 | 23.93 | 24.5 |
+| MA | 717 | 19.67 | 21.5 |
+| PI | 476 | 15.97 | 19.4 |
+| CE | 1279 | 15.32 | 21.2 |
+| SE | 335 | 15.22 | 21.5 |
+| SP | 40494 | 5.89 | 8.7 |
+
+**Main payment type per order**
+
+| Payment type | Orders | % of orders |
+|---|---|---|
+| credit_card | 74975 | 75.40 |
+| boleto | 19784 | 19.90 |
+| voucher | 3151 | 3.17 |
+| debit_card | 1527 | 1.54 |
+
+**Findings**
+- Late deliveries vary a lot by state: Alagoas (AL) has the highest late rate at about 24%, Maranhão (MA) about 20%, while São Paulo (SP) is about 6%.
+- Credit card is the main payment type for about 75% of orders, boleto about 20%.
 
 ## Project structure
 
 ```
 scripts/     export_raw.py, clean_data.py, build_curated.py, run_queries.py, compare_sizes.py
 queries/     SQL files and results/
-docs/        screenshots and architecture diagram
+docs/        screenshots
 requirements.txt
 ```
 
