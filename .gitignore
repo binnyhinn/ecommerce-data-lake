@@ -1,0 +1,7 @@
+venv/
+data/
+raw/
+cleaned/
+curated/
+__pycache__/
+.env
