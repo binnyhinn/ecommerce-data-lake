@@ -1,6 +1,6 @@
 # E-Commerce Data Lake (Raw → Cleaned → Curated)
 
-A small data lake pipeline built on the Olist Brazilian e-commerce dataset (~100K orders). It ingests raw data, cleans it into Parquet, builds a partitioned analytics table, and answers business questions with SQL.
+A small data lake pipeline built on the Olist Brazilian e-commerce dataset (~100K orders). It ingests raw data, cleans it into Parquet, builds a partitioned analytics table, and answers business questions with SQL....
 
 **Stack:** Python, DuckDB, SQL, Parquet (pandas, pyarrow)
 
